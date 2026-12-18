@@ -162,6 +162,7 @@
     });
     store.history = store.history.slice(0, 500);
     writeStore(store);
+    document.dispatchEvent(new Event("opensense:history-updated"));
 
     setJourneyStep(5);
     panel.innerHTML = `

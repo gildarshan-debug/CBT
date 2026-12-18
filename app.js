@@ -27,6 +27,11 @@
     };
   };
 
+  const formatDT = (iso) => {
+    const { day, time } = toLocal(iso);
+    return `${day} · ${time}`;
+  };
+
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const randInt = (a,b) => Math.floor(Math.random() * (b-a+1)) + a;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -48,6 +53,10 @@
   const saveState = () => localStorage.setItem(LS_KEY, JSON.stringify(state));
 
   const state = loadState();
+  // The legacy thought tool also writes to this store in the same document.
+  document.addEventListener("opensense:history-updated", () => {
+    state.history = loadState().history;
+  });
 
   // ---------- Content ----------
   // Regulation (Pressure/Overwhelm)
@@ -1498,7 +1507,7 @@
     app.innerHTML = html;
 
     // Bind home buttons
-    $("[data-open]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-open]", app).forEach(b => b.addEventListener("click", () => {
       const r = b.getAttribute("data-open");
       if (r) setRoute(r);
     }));
