@@ -5,7 +5,7 @@
    - Assets: cache-first for speed
 */
 
-const CACHE_NAME = "opensense-cache-v15"; // <-- bump this on every release
+const CACHE_NAME = "opensense-cache-v16"; // <-- bump this on every release
 const APP_SHELL = [
   "./",
   "./index.html",
