@@ -1052,6 +1052,14 @@
     });
   };
 
+// A missing rating is not a measured zero. Accept legacy numeric strings, too.
+  const readIntensity = (value) => {
+    if (typeof value !== "number" && typeof value !== "string") return null;
+    if (typeof value === "string" && !value.trim()) return null;
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 && n <= 10 ? n : null;
+  };
+
 // ---------- History view ----------
   const historyView = () => {
     const groups = groupHistoryByDay();
@@ -1085,13 +1093,14 @@
           </button>
 
           ${groups.map((g, idx) => {
-            const avg = Math.round(g.items.reduce((s,x)=>s+(Number(x.intensity)||0),0) / g.items.length);
+            const ratings = g.items.map(x => readIntensity(x.intensity)).filter(n => n !== null);
+            const avg = ratings.length ? Math.round(ratings.reduce((sum,n)=>sum+n,0) / ratings.length) : "—";
             return `
               <div class="historyGroup">
                 <button class="historyHead" data-idx="${idx}">
                   <div>
                     <div class="historyHeadTitle">${esc(g.dayLabel)}</div>
-                    <div class="historyHeadMeta">${g.items.length} אירועים • עוצמה ממוצעת: ${isFinite(avg)?avg:0}</div>
+                    <div class="historyHeadMeta">${g.items.length} אירועים • עוצמה ממוצעת: ${avg}</div>
                   </div>
                   <div>▾</div>
                 </button>
@@ -1105,7 +1114,7 @@
                           <span class="tag tagStrong">${esc(t.time)}</span>
                         </div>
                         <div class="pillRow" style="margin-top:8px;">
-                          <span class="tag">עוצמה: ${esc(it.intensity)}</span>
+                          <span class="tag">עוצמה: ${esc(readIntensity(it.intensity) ?? "לא נמדדה")}</span>
                           <span class="tag">טריגר: ${esc(it.trigger)}</span>
                         </div>
                         <div class="hr"></div>
@@ -1189,8 +1198,8 @@
       if (trig) triggerCount.set(trig, (triggerCount.get(trig) || 0) + 1);
 
       const d = new Date(it.ts);
-      const inten = Number(it.intensity);
-      if (!isNaN(d.getTime()) && Number.isFinite(inten)) {
+      const inten = readIntensity(it.intensity);
+      if (!isNaN(d.getTime()) && inten !== null) {
         if (d >= startLast7 && d <= endLast7) last7Int.push(inten);
         else if (d >= startPrev7 && d <= endPrev7) prev7Int.push(inten);
       }
@@ -1228,7 +1237,7 @@
 
     const delta = (ins.avgLast7!=null && ins.avgPrev7!=null) ? (ins.avgLast7 - ins.avgPrev7) : null;
     const deltaLine = (delta==null || !isFinite(delta))
-      ? "אין מספיק נתונים להשוואה (צריך לפחות כמה אירועים בשני השבועות)."
+      ? "אין מספיק נתונים להשוואה (נדרשת לפחות מדידה אחת בכל שבוע)."
       : (Math.abs(delta) < 0.05)
         ? "נראה שהעוצמה יציבה (שינוי מזערי)."
         : (delta < 0)
